@@ -1,0 +1,17 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
+
+# Günlükler, yerel ayarlar ve gizli bilgiler
+*.log
+.env
+.env.*
+# Araçların geçici klasörleri
+.playwright-mcp/
+.history/
