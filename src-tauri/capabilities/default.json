@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Both app windows",
+  "windows": ["main", "mini"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}
