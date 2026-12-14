@@ -11,6 +11,10 @@ dokunma hareketleri ve kulaklıktan bilgisayarı yönetme, tek pencerede ve men�
 
 <sub>Belgelerdeki ekran görüntüleri örnek verilerle alınmıştır. Kulaklık görseli temsilidir.</sub>
 
+## İndir
+
+macOS kurulum dosyası [sürümler sayfasında](https://github.com/emirhanhsrc/petrion/releases/latest).
+
 ## Neler yapar?
 
 | | |
@@ -31,11 +35,12 @@ Yalnızca kulaklığın yanıt verdiği özellikler gösterilir; uydurma ya da t
 macOS 12 ya da üstü gerekir.
 
 1. Kulaklığı önce **Sistem Ayarları → Bluetooth**'tan eşleştir.
-2. Uygulamayı derle: `npm ci && npx tauri build --bundles app`
-3. `src-tauri/target/release/bundle/macos/Perion.app` dosyasını **Applications**'a sürükle.
+2. [Sürümler sayfasından](https://github.com/emirhanhsrc/petrion/releases/latest) `.dmg` dosyasını indir (ya da
+   kaynaktan derle: `npm ci && npx tauri build --bundles app`).
+3. **Perion**'u **Applications**'a sürükle.
 4. İlk açılışta Bluetooth iznini ver.
 
-Uygulama yalnızca kendi bilgisayarın için imzalanır. Başka bir Mac'e kopyalarsan macOS açmayı engelleyebilir;
+Uygulama bir Apple geliştirici sertifikasıyla imzalanmadığı için macOS açmayı engelleyebilir;
 **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** ile izin verilir.
 
 ## Desteklenen kulaklıklar
@@ -48,8 +53,8 @@ Uygulama yalnızca kendi bilgisayarın için imzalanır. Başka bir Mac'e kopyal
 | Sistem | Durum |
 |---|---|
 | macOS | Kullanılıyor |
-| Windows | Kod tür denetiminden geçiyor, **hiç çalıştırılmadı** |
-| Linux | Bluetooth ve sistem kodu tür denetiminden geçiyor, **hiç çalıştırılmadı** |
+| Windows | Henüz derlenmiyor, sürüm yok |
+| Linux | Henüz derlenmiyor, sürüm yok |
 
 ## Belgeler
 
