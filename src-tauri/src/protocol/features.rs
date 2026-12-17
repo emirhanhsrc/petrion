@@ -562,6 +562,14 @@ pub fn swipe_up(p: &Package) -> Option<bool> {
     }
 }
 
+/// How many of the earbuds' own volume levels (0 to 15) a swipe moved.
+pub fn swipe_delta(p: &Package) -> Option<i32> {
+    match (p.cmd, p.param(2)) {
+        (SWIPE_NOTIFY, Some([0 | 1, before, after])) => Some(i32::from(*after) - i32::from(*before)),
+        _ => None,
+    }
+}
+
 /// Error reported in a write acknowledgement, if any.
 pub fn rejection(reply: &Package) -> Option<String> {
     reply
@@ -687,6 +695,10 @@ mod tests {
         assert_eq!(swipe([1, 15, 14]), Some(false));
         assert_eq!(swipe([0, 13, 14]), Some(true));
         assert_eq!(swipe_up(&reply(BATTERY, &[(2, &[0, 1, 2])])), None);
+        let delta = |v: [u8; 3]| swipe_delta(&reply(SWIPE_NOTIFY, &[(1, &[0]), (2, &v)]));
+        assert_eq!(delta([1, 15, 14]), Some(-1));
+        assert_eq!(delta([0, 13, 14]), Some(1));
+        assert_eq!(delta([0, 15, 15]), Some(0));
     }
 
     #[test]

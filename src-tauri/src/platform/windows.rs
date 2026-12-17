@@ -49,7 +49,21 @@ pub fn set_volume(level: u8) {
     }
 }
 
+pub fn front_app() -> Option<String> {
+    super::actions_windows::powershell(super::actions_windows::FRONT_APP)
+}
+
+pub fn running_apps() -> Vec<String> {
+    let list = super::actions_windows::powershell(super::actions_windows::RUNNING_APPS);
+    list.map_or_else(Vec::new, |text| text.lines().map(|l| l.trim().to_string()).collect())
+}
+
 pub fn run_shortcut(name: String) {
+    if let Some(id) = name.strip_prefix(super::actions_windows::PREFIX) {
+        let id = id.to_string();
+        std::thread::spawn(move || super::actions_windows::run(&id));
+        return;
+    }
     let Some(path) = resolve(&name) else { return };
     // Explorer opens a file the way a double click would.
     let _ = Command::new("explorer").arg(path).spawn();

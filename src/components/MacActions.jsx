@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Row, Switch } from './Controls.jsx';
 import { isMac } from '../lib/platform.js';
+import ShortcutOptions from './ShortcutOptions.jsx';
 import { t } from '../lib/i18n.js';
 
 const NOISE_CONTROL = 10;
@@ -44,8 +45,7 @@ export default function MacActions({ device }) {
       <select aria-label={label} value={config[key] ?? ''} onFocus={refresh}
         onChange={(e) => save({ [key]: e.target.value || null })}>
         <option value="">{empty}</option>
-        {config[key] && !shortcuts.includes(config[key]) && <option value={config[key]}>{config[key]}</option>}
-        {shortcuts.map((name) => <option key={name} value={name}>{name}</option>)}
+        <ShortcutOptions value={config[key]} shortcuts={shortcuts} />
       </select>
       {config[key] && (
         <button type="button" className="outline" onClick={() => invoke('test_shortcut', { name: config[key] })}>{t('Dene')}</button>
@@ -65,7 +65,7 @@ export default function MacActions({ device }) {
             ['control_down', t('Kontrol modunda aşağı kaydırma'), t('Parlaklığı azalt')]].map(([key, title, fallback]) => (
               <Row key={key} title={title}>{picker(key, title, fallback)}</Row>
           ))}
-          <p className="hint">{t('Ses modunda kaydırma yalnız sesi değiştirir. Kontrol modunda da kulaklığın sesi değişmeye devam eder.')}</p>
+          <p className="hint">{t('Ses modunda kaydırma yalnız sesi değiştirir. Kontrol modunda kulaklığın değiştirdiği ses, bilgisayarın sesiyle geri dengelenir.')}</p>
           {(holdSides.join() !== 'right' || data.swipe === -1) && (
             <Row title={t('Kulaklık ayarı eksik')} detail={t('Sağda basılı tutma ve kaydırma açık, solda basılı tutma kapalı olmalı')}>
               <button type="button" className="solid" disabled={busy} onClick={setupModes}>{t('Ayarla')}</button>
@@ -77,7 +77,7 @@ export default function MacActions({ device }) {
       <Row title={t('Basılı tutunca kestirme çalıştır')} detail={isMac ? t('Kestirmeler uygulamasındaki kısayolların') : t('Kısayol klasörüne koyduğun dosyalar')}>
         {picker('on_hold', t('Basılı tutunca kestirme'), t('Yok'))}
       </Row>
-      {config.on_hold && (
+      {(config.on_hold || config.app_rules?.some((r) => r.trigger === 'on_hold')) && (
         <>
           {holdSides.length === 0 ? (
             <Row title={t('Basılı tutma kapalı')} detail={t('Kestirmenin çalışması için bir kulaklıkta açılmalı')}>

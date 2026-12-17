@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Row, Switch } from '../components/Controls.jsx';
+import AppRules from '../components/AppRules.jsx';
+import ShortcutOptions from '../components/ShortcutOptions.jsx';
 import { presetsFor } from '../lib/labels.js';
 import { isMac } from '../lib/platform.js';
 import { pct, t } from '../lib/i18n.js';
@@ -114,8 +116,7 @@ export default function Automation({ device }) {
             <Row key={key} title={title} detail={detail}>
               <select aria-label={title} value={config[key] ?? ''} onChange={(e) => save({ [key]: e.target.value || null })}>
                 <option value="">{t('Yok')}</option>
-                {config[key] && !shortcuts.includes(config[key]) && <option value={config[key]}>{config[key]}</option>}
-                {shortcuts.map((name) => <option key={name} value={name}>{name}</option>)}
+                <ShortcutOptions value={config[key]} shortcuts={shortcuts} />
               </select>
               {config[key] && (
                 <button type="button" className="outline" onClick={() => invoke('test_shortcut', { name: config[key] })}>{t('Dene')}</button>
@@ -128,6 +129,7 @@ export default function Automation({ device }) {
             {!isMac && <button type="button" className="outline" onClick={() => invoke('open_shortcuts')}>{t('Kısayol klasörünü aç')}</button>}
           </div>
         </section>
+        <AppRules config={config} save={save} shortcuts={shortcuts} />
         {error && <p className="hint" role="alert">{error}</p>}
       </div>
     </div>

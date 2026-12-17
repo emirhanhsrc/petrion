@@ -342,6 +342,7 @@ pub fn run() {
             automation::list_shortcuts,
             automation::test_shortcut,
             automation::open_shortcuts,
+            automation::list_apps,
             automation::output_volume
         ])
         .setup(|app| {

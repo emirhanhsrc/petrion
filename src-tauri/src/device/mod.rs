@@ -48,6 +48,8 @@ pub struct Snapshot {
     /// Volume steps swiped on the earbuds since start.
     pub swipes_up: u32,
     pub swipes_down: u32,
+    /// Net change of the earbuds' own volume level from those swipes.
+    pub swipe_volume: i32,
     pub link: Link,
     pub name: Option<String>,
     pub address: Option<String>,
@@ -335,6 +337,7 @@ impl Worker {
             Some(false) => self.state.swipes_down += 1,
             None => {}
         }
+        self.state.swipe_volume += features::swipe_delta(package).unwrap_or(0);
         let ours = self.asking == Some(features::ANC) || self.wrote_anc.is_some_and(|w| w.elapsed() < ECHO);
         if let (Some(before), Some(anc)) = (mode, &self.state.data.anc) {
             if package.cmd == features::ANC && anc.mode != before && !ours {

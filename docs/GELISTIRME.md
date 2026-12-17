@@ -42,6 +42,9 @@ Uygulamayı kapatıp `src-tauri` içinde:
 - Sağ/sol takılma eşlemesi
 - Basılı tutunca kestirme ve sesli mod değiştirme
 - Şarkıya göre ses, takıp çıkarınca kestirme
+- Hazır eylemler (AppleScript'leri testte derleniyor; kulaklıktan tek tek denenmedi)
+- Kontrol modunda kaydırınca ses telafisi kulaklıkla
+- Uygulamaya göre kurallar kulaklıkla; Windows eylemleri hiçbir Windows cihazında çalıştırılmadı
 - Bağlı cihaz bağla/kes, konuşma dili, `⌥⌘N`
 - Diğer 21 model, Windows ve Linux
 - Fransızca ve İspanyolca çeviriler ekranda gözden geçirilmedi

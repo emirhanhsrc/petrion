@@ -29,6 +29,15 @@ pub fn set_volume(level: u8) {
     let _ = Command::new("pactl").args(["set-sink-volume", "@DEFAULT_SINK@", &format!("{level}%")]).status();
 }
 
+/// There is no portable way to ask for this, so per-app rules never match here.
+pub fn front_app() -> Option<String> {
+    None
+}
+
+pub fn running_apps() -> Vec<String> {
+    Vec::new()
+}
+
 /// Executable files run directly; anything else opens in its default app.
 pub fn run_shortcut(name: String) {
     use std::os::unix::fs::PermissionsExt;

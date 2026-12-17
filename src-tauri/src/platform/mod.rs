@@ -2,12 +2,16 @@
 //! output volume, spoken prompts and user shortcuts.
 
 #[cfg(target_os = "macos")]
+mod actions;
+#[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
 pub use macos::*;
 
 #[cfg(any(windows, target_os = "linux"))]
 mod folder;
+#[cfg(any(windows, test))]
+mod actions_windows;
 
 #[cfg(windows)]
 mod windows;

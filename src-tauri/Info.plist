@@ -4,5 +4,5 @@
 <key>NSBluetoothAlwaysUsageDescription</key>
 <string>Perion, kulaklığının pilini okumak ve ayarlarını değiştirmek için Bluetooth kullanır.</string>
 <key>NSAppleEventsUsageDescription</key>
-<string>Perion, çalan şarkıya göre ses ayarı yapmak için Spotify ve Müzik'ten şarkı adını okur.</string>
+<string>Perion, çalan şarkıya göre ses ayarı yapmak ve kulaklığa atadığın eylemleri çalıştırmak için diğer uygulamalarla konuşur.</string>
 </dict></plist>

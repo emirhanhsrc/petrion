@@ -31,9 +31,19 @@ pub struct Rule {
     pub volume: Option<u8>,
 }
 
+/// Replaces what a trigger does while `app` is the front app.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AppRule {
+    /// The `Config` field it overrides, such as `on_hold`.
+    pub trigger: String,
+    pub app: String,
+    pub action: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    pub app_rules: Vec<AppRule>,
     /// Off by default: reading the player asks for automation permission.
     pub songs: bool,
     pub rules: Vec<Rule>,
@@ -62,6 +72,86 @@ pub struct Track {
     pub artist: String,
 }
 
+/// Cancels out what swipes do to the loudness. The earbuds change their own
+/// volume before they tell us, so the computer's volume moves the other way.
+#[derive(Default)]
+struct Counter {
+    base: i32,
+    levels: i32,
+    last: Option<i32>,
+}
+
+impl Counter {
+    fn target(&mut self, current: i32, levels: i32) -> u8 {
+        match self.last {
+            None => self.base = current,
+            // The user moved the volume themselves: keep their change.
+            Some(last) if (current - last).abs() > 2 => self.base += current - last,
+            Some(_) => {}
+        }
+        self.levels += levels;
+        // Counted from the base, so hitting 0 or 100 does not cause drift.
+        let step = f64::from(self.levels) * 100.0 / 15.0;
+        let target = (self.base - step.round() as i32).clamp(0, 100);
+        self.last = Some(target);
+        target as u8
+    }
+}
+
+/// `Some(levels)` after a swipe in control mode, `None` when the mode ends.
+fn counter_volume(change: Option<i32>) {
+    static WORKER: std::sync::OnceLock<std::sync::mpsc::Sender<Option<i32>>> = std::sync::OnceLock::new();
+    let worker = WORKER.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<Option<i32>>();
+        // One thread, so quick swipes cannot read and write the volume over each other.
+        std::thread::spawn(move || {
+            let mut counter = Counter::default();
+            for message in rx {
+                match message {
+                    None => counter = Counter::default(),
+                    Some(levels) => {
+                        if let Some(current) = platform::volume() {
+                            platform::set_volume(counter.target(current.into(), levels));
+                        }
+                    }
+                }
+            }
+        });
+        tx
+    });
+    let _ = worker.send(change);
+}
+
+fn choose(rules: &[AppRule], front: Option<&str>, default: Option<String>) -> Option<String> {
+    let front = front.map(str::to_lowercase);
+    let rule = rules.iter().find(|r| Some(r.app.to_lowercase()) == front);
+    rule.map(|r| r.action.clone()).or(default)
+}
+
+/// Runs what `trigger` is bound to for the front app, else `otherwise`. Returns
+/// false when nothing at all is bound to it.
+fn fire(config: &Config, trigger: &str, otherwise: impl FnOnce() + Send + 'static) -> bool {
+    let default = match trigger {
+        "on_hold" => config.on_hold.clone(),
+        "on_remove" => config.on_remove.clone(),
+        "on_wear" => config.on_wear.clone(),
+        "control_up" => config.control_up.clone(),
+        "control_down" => config.control_down.clone(),
+        _ => None,
+    };
+    let rules: Vec<AppRule> = config.app_rules.iter().filter(|r| r.trigger == trigger).cloned().collect();
+    let bound = default.is_some() || !rules.is_empty();
+    // Asking for the front app takes a moment; keep it off the device thread.
+    std::thread::spawn(move || {
+        let front = if rules.is_empty() { None } else { platform::front_app() };
+        match choose(&rules, front.as_deref(), default) {
+            Some(name) => platform::run_shortcut(name),
+            None => otherwise(),
+        }
+    });
+    bound
+}
+
 /// A rule for this exact song wins over one for its artist.
 fn matching<'a>(rules: &'a [Rule], track: &Track) -> Option<&'a Rule> {
     let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
@@ -85,6 +175,7 @@ struct Memory {
     baseline: Baseline,
     touches: u32,
     swipes: (u32, u32),
+    swipe_volume: i32,
     worn: Option<usize>,
     control: bool,
 }
@@ -164,15 +255,10 @@ pub fn observe(app: &AppHandle, state: &Snapshot) {
     let mut memory = automation.0.lock().unwrap();
     let worn = state.data.wear.as_ref().map(|w| w.left as usize + w.right as usize);
     if let (Some(before), Some(now)) = (memory.worn, worn) {
-        let shortcut = if now < before {
-            memory.config.on_remove.clone()
+        if now < before {
+            fire(&memory.config, "on_remove", || {});
         } else if now == 2 && before < 2 {
-            memory.config.on_wear.clone()
-        } else {
-            None
-        };
-        if let Some(name) = shortcut {
-            platform::run_shortcut(name);
+            fire(&memory.config, "on_wear", || {});
         }
     }
     memory.worn = worn;
@@ -180,22 +266,27 @@ pub fn observe(app: &AppHandle, state: &Snapshot) {
     let (up, down) = (state.swipes_up, state.swipes_down);
     let steps = up.saturating_sub(memory.swipes.0) as f32 - down.saturating_sub(memory.swipes.1) as f32;
     memory.swipes = (up, down);
+    let levels = state.swipe_volume - memory.swipe_volume;
+    memory.swipe_volume = state.swipe_volume;
     if state.link != Link::Connected || !memory.config.hold_switches_mode {
+        if memory.control {
+            counter_volume(None);
+        }
         memory.control = false;
     }
+    if memory.control && levels != 0 {
+        counter_volume(Some(levels));
+    }
     if steps != 0.0 {
-        let (acts, shortcut) = if memory.config.hold_switches_mode {
-            let custom = if steps > 0.0 { &memory.config.control_up } else { &memory.config.control_down };
-            (memory.control, custom.clone())
-        } else {
-            (memory.config.swipe_brightness, None)
+        let brightness = move || {
+            transport::step_brightness(steps * BRIGHTNESS_STEP);
         };
-        match shortcut {
-            _ if !acts => {}
-            Some(name) => platform::run_shortcut(name),
-            None => {
-                transport::step_brightness(steps * BRIGHTNESS_STEP);
+        if memory.config.hold_switches_mode {
+            if memory.control {
+                fire(&memory.config, if steps > 0.0 { "control_up" } else { "control_down" }, brightness);
             }
+        } else if memory.config.swipe_brightness {
+            brightness();
         }
     }
 
@@ -207,13 +298,12 @@ pub fn observe(app: &AppHandle, state: &Snapshot) {
     }
     if memory.config.hold_switches_mode {
         memory.control = !memory.control;
+        counter_volume(None);
         platform::announce(i18n::t(if memory.control { "Kontrol modu" } else { "Ses modu" }), i18n::code());
         restore_mode(app, state.touch.previous_mode);
         return;
     }
-    let Some(name) = memory.config.on_hold.clone() else { return };
-    platform::run_shortcut(name);
-    if memory.config.hold_keeps_mode {
+    if fire(&memory.config, "on_hold", || {}) && memory.config.hold_keeps_mode {
         restore_mode(app, state.touch.previous_mode);
     }
 }
@@ -282,6 +372,13 @@ pub async fn list_shortcuts() -> Vec<String> {
 }
 
 #[tauri::command]
+pub async fn list_apps() -> Vec<String> {
+    let mut apps = tauri::async_runtime::spawn_blocking(platform::running_apps).await.unwrap_or_default();
+    apps.sort_by_key(|name| name.to_lowercase());
+    apps
+}
+
+#[tauri::command]
 pub fn open_shortcuts() {
     platform::open_shortcuts();
 }
@@ -299,6 +396,28 @@ pub async fn output_volume() -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn front_app_rule_beats_the_default() {
+        let rules = [AppRule { trigger: "on_hold".into(), app: "Google Chrome".into(), action: "perion:new_tab".into() }];
+        let pick = |front| choose(&rules, front, Some("perion:mute".into()));
+        assert_eq!(pick(Some("google chrome")).as_deref(), Some("perion:new_tab"));
+        assert_eq!(pick(Some("Code")).as_deref(), Some("perion:mute"));
+        assert_eq!(pick(None).as_deref(), Some("perion:mute"));
+        assert_eq!(choose(&rules, Some("Code"), None), None);
+    }
+
+    #[test]
+    fn swipes_are_cancelled_out() {
+        let mut counter = Counter::default();
+        assert_eq!(counter.target(70, -1), 77);
+        assert_eq!(counter.target(77, -2), 90);
+        assert_eq!(counter.target(90, -3), 100);
+        // Back to where it started, although the top was hit on the way.
+        assert_eq!(counter.target(100, 6), 70);
+        // A change made by hand is kept.
+        assert_eq!(counter.target(50, 0), 50);
+    }
 
     #[test]
     fn song_rule_beats_artist_rule() {

@@ -49,9 +49,33 @@ Sayfanın altındaki **Mac'te de yap** bölümü:
 - **Mod değiştirme:** sağda basılı tut → “Kontrol modu” sesi; kaydırma parlaklığı ya da seçtiğin kestirmeleri
   çalıştırır. Tekrar basılı tut → “Ses modu”.
 
+### Hazır eylemler
+
+macOS'ta kestirme seçilen her listede, kendi kestirmelerinin üstünde 53 hazır eylem çıkar: bilgisayar kontrolü,
+günlük kullanım, tarayıcı, geliştirici araçları, medya ve birden çok işi bir arada yapan otomasyonlar.
+Kestirmeler uygulamasında bir şey kurmak gerekmez.
+
+- Tuşa basan eylemler (kilitleme, ekran görüntüsü, sekme işlemleri gibi) **Sistem Ayarları → Gizlilik ve Güvenlik →
+  Erişilebilirlik** altında Perion'a izin ister. Başka uygulamayı yönetenler ilk seferde Otomasyon izni sorar.
+- Sekme eylemleri yalnız öndeki uygulama bir tarayıcıysa çalışır.
+- `git` ve `npm` eylemleri öndeki Finder penceresinin klasöründe, Terminal'de çalışır.
+- **Seçili metni Google Çeviri'de aç**, seçili metni Google'a gönderir.
+- **Odaklan** ve **Sunum** bildirimleri kendisi kapatamaz (macOS izin vermiyor); Odak ayarlarını açar.
+- Çöp kutusunu boşaltma, uygulamaları kapatma ve dosya düzenleme bilerek yoktur: yanlış bir dokunuşla çalışmasınlar.
+
+### Uygulamaya göre eylem
+
+**Otomasyon → Uygulamaya göre** bölümünde bir harekete, öndeki uygulamaya göre farklı iş verilir. Örneğin basılı tutunca
+Chrome öndeyse “Yeni tarayıcı sekmesi”, VS Code öndeyse “Terminali aç”, diğerlerinde “Sessize al / aç”. Kuralı olmayan
+uygulamalarda hareketin normal seçimi çalışır.
+
+Windows'ta hazır eylemlerin 22'sinin karşılığı vardır ve kurallar işlem adına göre eşleşir (`chrome`, `Code`).
+Linux'ta öndeki uygulama okunmadığı için kurallar çalışmaz.
+
 Sınırlar:
 
-- Kaydırma kulaklığın sesini her zaman değiştirir; bunu kapatan bir komut bilinmiyor.
+- Kaydırma kulaklığın sesini her zaman değiştirir; bunu kapatan bir komut bilinmiyor. Kontrol modunda Perion aynı miktarda
+  bilgisayarın sesini ters yöne alır. Telafinin iki yöne de çalışması için bilgisayarın sesi %70 civarında olmalı.
 - Kaydırmanın hangi kulaklıktan geldiği bildirilmez.
 - Çift ve üç dokunmayı kulaklık kendi içinde işler; bunlara kestirme atanamaz.
 - Dokunma sesleri değiştirilemez.

@@ -41,13 +41,32 @@ pub fn shortcuts() -> Vec<String> {
 }
 
 pub fn run_shortcut(name: String) {
-    std::thread::spawn(move || {
-        let _ = Command::new("shortcuts").arg("run").arg(name).status();
+    std::thread::spawn(move || match name.strip_prefix(super::actions::PREFIX) {
+        Some(id) => super::actions::run(id),
+        None => {
+            let _ = Command::new("shortcuts").arg("run").arg(name).status();
+        }
     });
 }
 
 pub fn open_shortcuts() {
     let _ = Command::new("open").args(["-a", "Shortcuts"]).spawn();
+}
+
+fn jxa(expression: &str) -> Option<String> {
+    let script = format!("ObjC.import('AppKit'); {expression}");
+    let output = Command::new("osascript").args(["-l", "JavaScript", "-e", &script]).output().ok()?;
+    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+/// Needs no permission, unlike asking System Events.
+pub fn front_app() -> Option<String> {
+    jxa("$.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js")
+}
+
+pub fn running_apps() -> Vec<String> {
+    let list = jxa("$.NSWorkspace.sharedWorkspace.runningApplications.js.filter((a) => a.activationPolicy == 0).map((a) => a.localizedName.js).join('\\n')");
+    list.map_or_else(Vec::new, |text| text.lines().map(String::from).collect())
 }
 
 /// Spoken through the current output, which is normally the earbuds.

@@ -18,6 +18,10 @@ for (const file of ['app.rs', 'automation.rs', 'device/mod.rs', 'protocol/featur
     if (!/\.(json|png)|^\{|^[a-z_.]+$|^x-apple/.test(key)) need(key, file);
   }
 }
+// Scripts fill this file, so only its explicit i18n::t calls are messages.
+for (const [, key] of readFileSync('src-tauri/src/platform/actions.rs', 'utf8').matchAll(/i18n::t\("([^"]*)"\)/g)) {
+  need(key, 'platform/actions.rs');
+}
 for (const [key, row] of Object.entries(strings)) {
   const slots = (s) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort().join();
   row.forEach((text, i) => slots(text) === slots(key) || problems.push(`placeholders differ in "${key}" [${i}]`));
